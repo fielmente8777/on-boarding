@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import PropertyDetails from "../components/Onboarding/PropertyDetails";
@@ -15,12 +16,17 @@ import RatePlans from "../components/Onboarding/RatePlans";
 import FBOptions from "../components/Onboarding/FBOptions";
 import CardAccepted from "../components/Onboarding/CardAccepted";
 import { defaultFormData } from "../constats/formData";
-import {
-  propertySections,
-  requiredPropertyFields,
-} from "../constats/formInput";
+import { requiredPropertyFields } from "../constats/formInput";
 import { createWebsite, submitOnboarding } from "../utils/onboardingApi";
 import { detectCountry, splitPhone } from "../utils/countryMeta";
+import OnboardingShell from "../components/Onboarding/OnboardingShell";
+import WebsitePreview from "../components/Onboarding/WebsitePreview";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  SparkleIcon,
+} from "../components/ui/icons";
 
 const steps = [
   { key: "propertyDetails", label: "Property Details" },
@@ -41,6 +47,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Set once nexon has created the website, so a retry after a gian failure
 // does not create a second website for the same user.
 const WEBSITE_CREATED_KEY = "onboarding-website-created";
+const PHOTO_KEY = "onboarding-photo";
 
 const tokenEmail = (token) => {
   try {
@@ -122,6 +129,13 @@ const OnboardingForm = () => {
   const [pickedTitle, setPickedTitle] = useState("");
   // Fields filled from Google, flagged so the hotel checks them.
   const [autofilled, setAutofilled] = useState(() => new Set());
+  // Live preview inputs: what's typed in the search, the result under the
+  // pointer, and the Google photo of the picked listing (kept for refresh).
+  const [searchQuery, setSearchQuery] = useState("");
+  const [hovered, setHovered] = useState(null);
+  const [photo, setPhoto] = useState(
+    () => localStorage.getItem(PHOTO_KEY) || "",
+  );
 
   const currentStep = steps[currentStepIndex];
 
@@ -131,22 +145,6 @@ const OnboardingForm = () => {
       localStorage.setItem(`form-${key}`, JSON.stringify(formData[key]));
     });
   }, [formData]);
-
-  const sectionProgress = useMemo(
-    () =>
-      propertySections.map((section) => {
-        const required = section.fields.filter((f) => f.required);
-        const filled = required.filter((f) =>
-          String(formData.propertyDetails[f.key] ?? "").trim(),
-        );
-        return {
-          title: section.title,
-          optional: section.optional,
-          done: required.length > 0 && filled.length === required.length,
-        };
-      }),
-    [formData.propertyDetails],
-  );
 
   const requiredFilled = requiredPropertyFields.filter((f) =>
     String(formData.propertyDetails[f.key] ?? "").trim(),
@@ -205,6 +203,10 @@ const OnboardingForm = () => {
     );
     setAutofilled(new Set(Object.keys(found)));
     setPickedTitle(match.title);
+    setPhoto(match.thumbnail || "");
+    if (match.thumbnail) localStorage.setItem(PHOTO_KEY, match.thumbnail);
+    else localStorage.removeItem(PHOTO_KEY);
+    setHovered(null);
     showDetails();
   };
 
@@ -212,6 +214,9 @@ const OnboardingForm = () => {
     if (name) handleChange("propertyDetails", "hotelName", name);
     setAutofilled(new Set());
     setPickedTitle("");
+    setPhoto("");
+    localStorage.removeItem(PHOTO_KEY);
+    setHovered(null);
     showDetails();
   };
 
@@ -293,7 +298,7 @@ const OnboardingForm = () => {
       title: "Session expired",
       text: "Please sign in again. Your details have been saved.",
       icon: "info",
-      confirmButtonColor: "#0A3A75",
+      confirmButtonColor: "#152547",
     }).then(() => navigate("/sign-in"));
   };
 
@@ -327,6 +332,7 @@ const OnboardingForm = () => {
       if (status === 200 || status === 201) {
         steps.forEach(({ key }) => localStorage.removeItem(`form-${key}`));
         localStorage.removeItem(WEBSITE_CREATED_KEY);
+        localStorage.removeItem(PHOTO_KEY);
         navigate("/thank-you", { replace: true });
       } else if (status === 409) {
         Swal.fire({
@@ -334,7 +340,7 @@ const OnboardingForm = () => {
           text: message || "You are already onboarded with us!",
           icon: "warning",
           confirmButtonText: "Go to dashboard",
-          confirmButtonColor: "#0A3A75",
+          confirmButtonColor: "#152547",
         }).then((result) => {
           if (result.isConfirmed) {
             window.location.href = "https://dashboard.eazotel.com/login";
@@ -351,7 +357,7 @@ const OnboardingForm = () => {
         text: error?.response?.data?.Message || error.message,
         icon: "error",
         confirmButtonText: "Close",
-        confirmButtonColor: "#0A3A75",
+        confirmButtonColor: "#152547",
       });
     } finally {
       setSubmitting("");
@@ -363,169 +369,175 @@ const OnboardingForm = () => {
     navigate("/sign-in");
   };
 
-  const header = (
-    <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/90 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-        <img
-          src="/EAZOTEL LOGO.png"
-          alt="Eazotel"
-          className="h-9 w-auto object-contain"
-        />
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="text-sm font-medium text-gray-500 transition hover:text-[#0A3A75]"
-        >
-          Sign out
-        </button>
-      </div>
-    </header>
-  );
+  const email = tokenEmail(localStorage.getItem("token") || "");
 
   if (phase === "find") {
+    // Hovering a Google result previews that listing; otherwise the typed name.
+    const previewDetails = hovered
+      ? { ...formData.propertyDetails, ...hovered.details }
+      : {
+          ...formData.propertyDetails,
+          hotelName: searchQuery || formData.propertyDetails.hotelName,
+        };
     return (
-      <div className="min-h-screen bg-[#F4F7FB]">
-        {header}
-        <div className="px-4 py-10 md:py-16">
-          <PropertySearch
-            email={tokenEmail(localStorage.getItem("token") || "")}
-            initialQuery={formData.propertyDetails.hotelName}
-            onPick={fillPropertyDetails}
-            onManual={enterManually}
+      <OnboardingShell
+        current="find"
+        email={email}
+        onSignOut={handleSignOut}
+        preview={
+          <WebsitePreview
+            details={previewDetails}
+            photo={hovered ? hovered.thumbnail : photo}
           />
-        </div>
-      </div>
+        }
+      >
+        <PropertySearch
+          email={email}
+          initialQuery={formData.propertyDetails.hotelName}
+          onPick={fillPropertyDetails}
+          onManual={enterManually}
+          onQueryChange={setSearchQuery}
+          onHover={setHovered}
+        />
+      </OnboardingShell>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB]">
-      {header}
+    <OnboardingShell
+      current="details"
+      email={email}
+      onSignOut={handleSignOut}
+      preview={
+        <WebsitePreview details={formData.propertyDetails} photo={photo} />
+      }
+    >
+      {submitting && <SetupOverlay message={submitting} />}
 
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[260px_1fr]">
-        {/* Sidebar progress */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-24 rounded-2xl bg-[#0A3A75] p-6 text-white shadow-lg">
-            <p className="text-xs uppercase tracking-widest text-blue-200">
-              Step 2 of 2
-            </p>
-            <h2 className="mt-1 text-xl font-semibold">{currentStep.label}</h2>
+      <form onSubmit={handleFormSubmit} noValidate className="min-w-0">
+        <button
+          type="button"
+          onClick={() => setPhase("find")}
+          className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 transition hover:text-[#152547]"
+        >
+          <ArrowLeftIcon /> Back to search
+        </button>
+        <h1 className="text-3xl font-bold tracking-tight text-[#152547] md:text-[2.6rem] md:leading-tight">
+          Tell guests about your place
+        </h1>
+        <p className="mt-2 text-base text-gray-500">
+          Everything you type shows up on your website preview. Fields marked{" "}
+          <span className="text-[#fc5f07]">*</span> are required.
+        </p>
 
-            <div className="mt-5">
-              <div className="flex justify-between text-xs text-blue-200">
-                <span>Required fields</span>
-                <span>{progress}%</span>
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20">
+        <div
+          className={`mt-6 mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${
+            pickedTitle
+              ? "bg-green-50 text-green-800 ring-1 ring-green-200"
+              : "bg-[#fc5f07]/5 text-gray-600 ring-1 ring-[#fc5f07]/15"
+          }`}
+        >
+          <p className="flex items-start gap-2">
+            {pickedTitle ? (
+              <>
+                <CheckIcon className="mt-0.5 size-4 shrink-0 text-green-600" />
+                <span>
+                  Filled in from <strong>{pickedTitle}</strong>. Check the
+                  fields marked <em>From Google</em>.
+                </span>
+              </>
+            ) : (
+              <>
+                <SparkleIcon className="mt-0.5 size-4 shrink-0 text-[#fc5f07]" />
+                <span>We can fill this in from Google.</span>
+              </>
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => setPhase("find")}
+            className="shrink-0 font-semibold text-[#152547] underline-offset-4 hover:underline"
+          >
+            {pickedTitle ? "Wrong property?" : "Search Google"}
+          </button>
+        </div>
+
+        {renderStepSection()}
+
+        {/* Sticky action bar */}
+        <div className="sticky bottom-0 z-20 -mx-5 mt-10 border-t border-gray-100 bg-white px-5 py-4 shadow-[0_-8px_24px_-12px_rgba(21,37,71,0.15)] sm:-mx-8 sm:px-8 md:bottom-4 md:mx-0 md:rounded-2xl md:border md:px-5 md:shadow-xl md:shadow-[#152547]/10">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs text-gray-500">
+                <span className="font-semibold text-[#152547]">
+                  {requiredFilled} of {requiredPropertyFields.length}
+                </span>{" "}
+                required fields
+              </p>
+              <div className="mt-1.5 h-1.5 w-32 overflow-hidden rounded-full bg-gray-100 sm:w-44">
                 <div
                   className="h-full rounded-full bg-[#fc5f07] transition-all duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
             </div>
-
-            <ul className="mt-6 space-y-3">
-              {sectionProgress.map((s) => (
-                <li key={s.title}>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      document
-                        .getElementById(`section-${s.title}`)
-                        ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                    }
-                    className="flex w-full items-center gap-3 text-left text-sm text-blue-100 transition hover:text-white"
-                  >
-                    <span
-                      className={`flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-                        s.done
-                          ? "bg-green-400 text-[#0A3A75]"
-                          : "border border-blue-300/60"
-                      }`}
-                    >
-                      {s.done ? "✓" : ""}
-                    </span>
-                    {s.title}
-                    {s.optional && (
-                      <span className="ml-auto text-[10px] text-blue-300">
-                        optional
-                      </span>
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
-
-        {/* Form */}
-        <form onSubmit={handleFormSubmit} noValidate className="min-w-0">
-          <div className="mb-6">
-            <h1 className="text-2xl font-bold text-[#0A3A75] md:text-3xl">
-              Check your property details
-            </h1>
-            <p className="mt-1 text-gray-500">
-              We'll use these details to build your website, booking engine and
-              dashboard. Fields marked <span className="text-[#fc5f07]">*</span>{" "}
-              are required.
-            </p>
-          </div>
-
-          <div
-            className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-5 py-4 text-sm ${
-              pickedTitle
-                ? "border border-green-200 bg-green-50 text-green-800"
-                : "border border-gray-200 bg-white text-gray-600"
-            }`}
-          >
-            <p>
-              {pickedTitle ? (
-                <>
-                  ✓ Filled in from <strong>{pickedTitle}</strong> on Google.
-                  Check the fields marked <em>From Google</em> and add anything
-                  missing.
-                </>
-              ) : (
-                "Want us to fill this in for you? Look your property up on Google."
-              )}
-            </p>
             <button
-              type="button"
-              onClick={() => setPhase("find")}
-              className="shrink-0 font-semibold text-[#0A3A75] underline-offset-4 hover:underline"
+              type="submit"
+              disabled={!!submitting}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#152547] px-6 py-3.5 text-sm font-semibold text-white shadow-lg shadow-[#152547]/20 transition hover:bg-[#0f1c38] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#152547]/25 disabled:cursor-not-allowed disabled:opacity-70"
             >
-              {pickedTitle
-                ? "Not your property? Search again"
-                : "Search Google"}
+              Publish my website <ArrowRightIcon />
             </button>
           </div>
+        </div>
+      </form>
+    </OnboardingShell>
+  );
+};
 
-          {renderStepSection()}
+/** Full-screen progress card while nexon and gian set the account up. */
+const SETUP_STEPS = ["Creating your website…", "Setting up your account…"];
 
-          {/* Sticky submit bar */}
-          <div className="sticky bottom-0 z-10 -mx-4 mt-8 border-t border-gray-200 bg-white/95 px-4 py-4 backdrop-blur md:mx-0 md:rounded-2xl md:border md:shadow-lg">
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-sm text-gray-500">
-                <span className="font-semibold text-[#0A3A75]">
-                  {requiredFilled}/{requiredPropertyFields.length}
-                </span>{" "}
-                required fields completed
-              </p>
-              <button
-                type="submit"
-                disabled={!!submitting}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#fc5f07] px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#e55406] disabled:cursor-not-allowed disabled:opacity-70"
+const SetupOverlay = ({ message }) => {
+  const active = Math.max(SETUP_STEPS.indexOf(message), 0);
+  // Portal to <body>, so no transformed ancestor can confine the overlay.
+  return createPortal(
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a1226]/70 px-4 backdrop-blur-sm"
+    >
+      <div className="screen-enter w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-2xl">
+        <span className="mx-auto block size-12 animate-spin rounded-full border-4 border-[#fc5f07]/20 border-t-[#fc5f07]" />
+        <h2 className="mt-5 text-xl font-bold text-[#152547]">
+          Setting up your hotel
+        </h2>
+        <p className="mt-1 text-sm text-gray-500">
+          This takes a few seconds. Please keep this page open.
+        </p>
+        <ul className="mt-6 space-y-3 text-left text-sm">
+          {SETUP_STEPS.map((step, i) => (
+            <li key={step} className="flex items-center gap-3">
+              <span
+                className={`flex size-5 shrink-0 items-center justify-center rounded-full ${
+                  i < active
+                    ? "bg-green-500 text-white"
+                    : i === active
+                      ? "border-2 border-[#fc5f07]"
+                      : "border border-gray-300"
+                }`}
               >
-                {submitting && (
-                  <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                )}
-                {submitting || "Complete Onboarding"}
-              </button>
-            </div>
-          </div>
-        </form>
+                {i < active && <CheckIcon className="size-3" />}
+              </span>
+              <span className={i > active ? "text-gray-400" : "text-gray-700"}>
+                {step.replace("…", "")}
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

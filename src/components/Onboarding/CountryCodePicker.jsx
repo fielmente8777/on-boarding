@@ -80,8 +80,8 @@ const CountryCodePicker = ({ code, iso3, onChange }) => {
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className={`flex h-full items-center gap-2 rounded-lg border bg-white px-3 py-2.5 text-sm text-gray-800 shadow-sm outline-none transition hover:border-gray-300 focus-visible:border-[#0A3A75] focus-visible:ring-2 focus-visible:ring-[#0A3A75]/10 ${
-          open ? "border-[#0A3A75] ring-2 ring-[#0A3A75]/10" : "border-gray-200"
+        className={`flex h-full items-center gap-2 rounded-lg border bg-white px-3 py-2.5 text-sm text-gray-800 shadow-sm outline-none transition hover:border-gray-300 focus-visible:border-[#152547] focus-visible:ring-2 focus-visible:ring-[#152547]/10 ${
+          open ? "border-[#152547] ring-2 ring-[#152547]/10" : "border-gray-200"
         }`}
       >
         {selected && <Flag country={selected} />}
@@ -107,7 +107,7 @@ const CountryCodePicker = ({ code, iso3, onChange }) => {
               }}
               placeholder="Search country or code"
               aria-label="Search country"
-              className="w-full rounded-lg bg-gray-50 py-2 pl-9 pr-3 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#0A3A75]/10"
+              className="w-full rounded-lg bg-gray-50 py-2 pl-9 pr-3 text-sm text-gray-800 outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-[#152547]/10"
             />
           </div>
           <ul
@@ -126,8 +126,8 @@ const CountryCodePicker = ({ code, iso3, onChange }) => {
                   onMouseEnter={() => setActive(i)}
                   onClick={() => pick(c)}
                   className={`flex cursor-pointer items-center gap-3 px-3 py-2 text-sm ${
-                    i === active ? "bg-[#0A3A75]/5" : ""
-                  } ${isSelected ? "font-medium text-[#0A3A75]" : "text-gray-700"}`}
+                    i === active ? "bg-[#152547]/5" : ""
+                  } ${isSelected ? "font-medium text-[#152547]" : "text-gray-700"}`}
                 >
                   <Flag country={c} />
                   <span className="flex-1 truncate">{c.name}</span>

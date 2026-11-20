@@ -33,8 +33,8 @@ export const propertySections = [
     title: "Contact Details",
     description: "Guests and our team will use these to reach you.",
     fields: [
-      { key: "hotelEmail", label: "Hotel Email", type: "email", required: true, placeholder: "reservations@hotel.com" },
-      { key: "hotelPhone", label: "Hotel Phone", type: "tel", required: true, placeholder: "98765 43210" },
+      { key: "hotelEmail", label: "Hotel Email", type: "email", required: true, full: true, placeholder: "reservations@hotel.com" },
+      { key: "hotelPhone", label: "Hotel Phone", type: "tel", required: true, full: true, placeholder: "98765 43210" },
       { key: "hotelWebsite", label: "Current Website (if any)", type: "url", placeholder: "https://", full: true },
     ],
   },
