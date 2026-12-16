@@ -17,7 +17,7 @@ import FBOptions from "../components/Onboarding/FBOptions";
 import CardAccepted from "../components/Onboarding/CardAccepted";
 import { defaultFormData } from "../constats/formData";
 import { requiredPropertyFields } from "../constats/formInput";
-import { createWebsite, submitOnboarding } from "../utils/onboardingApi";
+import { setUpAccount } from "../utils/onboardingApi";
 import { detectCountry, splitPhone } from "../utils/countryMeta";
 import OnboardingShell from "../components/Onboarding/OnboardingShell";
 import WebsitePreview from "../components/Onboarding/WebsitePreview";
@@ -319,25 +319,18 @@ const OnboardingForm = () => {
     if (!token) return sessionExpired();
 
     try {
-      const account = tokenEmail(token) || token;
-      if (localStorage.getItem(WEBSITE_CREATED_KEY) !== account) {
-        setSubmitting("Creating your website…");
-        await createWebsite(token, formData.propertyDetails);
-        localStorage.setItem(WEBSITE_CREATED_KEY, account);
-      }
+      setSubmitting("Creating your website…");
+      const { status, created, message } = await setUpAccount(token, formData.propertyDetails);
 
-      setSubmitting("Setting up your account…");
-      const { status, message } = await submitOnboarding(token, formData);
-
-      if (status === 200 || status === 201) {
+      if (status === 201 || (status === 200 && created)) {
         steps.forEach(({ key }) => localStorage.removeItem(`form-${key}`));
         localStorage.removeItem(WEBSITE_CREATED_KEY);
         localStorage.removeItem(PHOTO_KEY);
         navigate("/thank-you", { replace: true });
-      } else if (status === 409) {
+      } else if (status === 200) {
         Swal.fire({
           title: "Already onboarded",
-          text: message || "You are already onboarded with us!",
+          text: "You are already onboarded with us!",
           icon: "warning",
           confirmButtonText: "Go to dashboard",
           confirmButtonColor: "#152547",
