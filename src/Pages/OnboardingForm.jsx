@@ -19,6 +19,7 @@ import { defaultFormData } from "../constats/formData";
 import { requiredPropertyFields } from "../constats/formInput";
 import { createWebsite, submitOnboarding } from "../utils/onboardingApi";
 import { detectCountry, splitPhone } from "../utils/countryMeta";
+import { pushEvent } from "../utils/analytics";
 import OnboardingShell from "../components/Onboarding/OnboardingShell";
 import WebsitePreview from "../components/Onboarding/WebsitePreview";
 import {
@@ -333,6 +334,9 @@ const OnboardingForm = () => {
         steps.forEach(({ key }) => localStorage.removeItem(`form-${key}`));
         localStorage.removeItem(WEBSITE_CREATED_KEY);
         localStorage.removeItem(PHOTO_KEY);
+        // Fires once, only after the account is really created (the Google Ads sign-up conversion).
+        // Not tied to /thank-you, which returning customers also see.
+        pushEvent("eazotel_signup_complete");
         navigate("/thank-you", { replace: true });
       } else if (status === 409) {
         Swal.fire({

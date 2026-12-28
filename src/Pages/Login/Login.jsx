@@ -2,6 +2,7 @@ import { useState } from "react";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { verify } from "../../utils/verify";
+import { pushEvent } from "../../utils/analytics";
 import WebsitePreview from "../../components/Onboarding/WebsitePreview";
 import { CheckIcon, ShieldIcon, SparkleIcon } from "../../components/ui/icons";
 
@@ -47,6 +48,10 @@ const Login = () => {
       }
 
       localStorage.setItem("token", result?.token || "");
+      // Only people who have not finished onboarding: returning customers are not sign-ups.
+      if (result?.onboarding !== true) {
+        pushEvent("eazotel_signup_started", { method: "google" });
+      }
       // Website created but subscription step not finished yet -> back to form.
       const pending = localStorage.getItem("onboarding-website-created");
       navigate(
