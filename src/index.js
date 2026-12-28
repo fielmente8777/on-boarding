@@ -3,6 +3,10 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import App from "./App";
 import { BrowserRouter } from "react-router-dom";
+import { rememberAdSource } from "./utils/analytics";
+
+// before the router redirects "/" to "/sign-in" and drops the ad parameters
+rememberAdSource();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { verify } from "../../utils/verify";
-import { pushEvent } from "../../utils/analytics";
+import { pushEvent, trackMetaSignupStarted } from "../../utils/analytics";
+import { isInAppBrowser } from "../../utils/inAppBrowser";
+import OpenInBrowser from "../../components/Onboarding/OpenInBrowser";
 import WebsitePreview from "../../components/Onboarding/WebsitePreview";
 import { CheckIcon, ShieldIcon, SparkleIcon } from "../../components/ui/icons";
 
@@ -51,6 +53,7 @@ const Login = () => {
       // Only people who have not finished onboarding: returning customers are not sign-ups.
       if (result?.onboarding !== true) {
         pushEvent("eazotel_signup_started", { method: "google" });
+        trackMetaSignupStarted();
       }
       // Website created but subscription step not finished yet -> back to form.
       const pending = localStorage.getItem("onboarding-website-created");
@@ -110,6 +113,8 @@ const Login = () => {
                 <span className="size-5 animate-spin rounded-full border-2 border-[#152547]/20 border-t-[#152547]" />
                 Signing you in…
               </div>
+            ) : isInAppBrowser() ? (
+              <OpenInBrowser />
             ) : (
               <GoogleOAuthProvider clientId={process.env.REACT_APP_CLIENT_ID}>
                 <GoogleLogin
