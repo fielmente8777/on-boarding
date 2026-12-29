@@ -19,7 +19,11 @@ import { defaultFormData } from "../constats/formData";
 import { requiredPropertyFields } from "../constats/formInput";
 import { createWebsite, submitOnboarding } from "../utils/onboardingApi";
 import { detectCountry, splitPhone } from "../utils/countryMeta";
-import { pushEvent } from "../utils/analytics";
+import {
+  buildTracking,
+  pushEvent,
+  trackMetaSignupComplete,
+} from "../utils/analytics";
 import OnboardingShell from "../components/Onboarding/OnboardingShell";
 import WebsitePreview from "../components/Onboarding/WebsitePreview";
 import {
@@ -328,7 +332,12 @@ const OnboardingForm = () => {
       }
 
       setSubmitting("Setting up your account…");
-      const { status, message } = await submitOnboarding(token, formData);
+      const tracking = buildTracking();
+      const { status, message } = await submitOnboarding(
+        token,
+        formData,
+        tracking,
+      );
 
       if (status === 200 || status === 201) {
         steps.forEach(({ key }) => localStorage.removeItem(`form-${key}`));
@@ -337,6 +346,7 @@ const OnboardingForm = () => {
         // Fires once, only after the account is really created (the Google Ads sign-up conversion).
         // Not tied to /thank-you, which returning customers also see.
         pushEvent("eazotel_signup_complete");
+        trackMetaSignupComplete(tracking.eventId);
         navigate("/thank-you", { replace: true });
       } else if (status === 409) {
         Swal.fire({

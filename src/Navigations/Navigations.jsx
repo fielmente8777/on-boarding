@@ -7,7 +7,7 @@ import ThankYou from "../Pages/ThanksYou";
 const Navigations = () => {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/sign-in" replace />} />
+      <Route path="/" element={<Navigate to={`/sign-in${window.location.search}`} replace />} />
       <Route path="/sign-in" element={<Login />} />
       <Route path="/onboarding/form" element={<Protected />}>
         <Route index element={<OnboardingForm />} />

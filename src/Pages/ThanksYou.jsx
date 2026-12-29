@@ -42,7 +42,7 @@ const ThankYou = () => (
           Your hotel is ready on Eazotel
         </h1>
         <p className="mt-2 text-sm text-gray-500">
-          Your 14-day free trial has started with every app unlocked.
+          Your 1-month free trial has started with every app unlocked.
         </p>
 
         <ul className="mt-6 divide-y divide-gray-100 rounded-xl border border-gray-100">

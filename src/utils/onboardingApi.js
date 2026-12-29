@@ -132,7 +132,7 @@ export const createWebsite = async (token, propertyDetails) => {
 // Creates the trial subscription and stores the onboarding form on gian.
 // Resolves to { status, message } instead of throwing on 4xx/5xx so the
 // caller can tell "already onboarded" (409) apart from real failures.
-export const submitOnboarding = async (token, formData) => {
+export const submitOnboarding = async (token, formData, tracking) => {
   const { hotelPhoneCode, hotelPhoneIso, ...propertyDetails } =
     formData.propertyDetails;
   const body = {
@@ -141,6 +141,7 @@ export const submitOnboarding = async (token, formData) => {
       ...propertyDetails,
       hotelPhone: fullPhone(formData.propertyDetails),
     },
+    tracking,
   };
   const res = await axios.post(`${GIAN_URL}/onboarding`, body, {
     headers: { Authorization: `Bearer ${token}` },
