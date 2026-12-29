@@ -97,7 +97,7 @@ const Login = () => {
         <div className="screen-enter mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
           <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#fc5f07]/10 px-3 py-1 text-xs font-semibold text-[#fc5f07]">
             <SparkleIcon className="size-3.5" />
-            14-day free trial
+            1 month free trial
           </p>
           <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight text-[#152547] sm:text-5xl">
             Build your hotel website in 5 minutes.
