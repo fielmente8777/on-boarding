@@ -79,7 +79,7 @@ const Login = () => {
     <div className="grid min-h-screen bg-white lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       {/* Sign-up side */}
       <main className="flex flex-col px-6 py-7 sm:px-12 xl:px-20">
-        <header className="flex items-center justify-between">
+        <header className="flex items-center justify-between gap-4">
           <img
             src="/brand/logo-on-light.png"
             alt="Eazotel"
@@ -87,9 +87,9 @@ const Login = () => {
           />
           <a
             href="https://dashboard.eazotel.com"
-            className="text-sm text-gray-500 transition hover:text-[#152547]"
+            className="whitespace-nowrap text-sm text-gray-500 transition hover:text-[#152547]"
           >
-            Have an account?{" "}
+            <span className="hidden min-[400px]:inline">Have an account? </span>
             <span className="font-semibold text-[#152547]">Log in</span>
           </a>
         </header>
