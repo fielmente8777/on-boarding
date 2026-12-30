@@ -79,9 +79,11 @@ const fbq = (...args) => {
 export const trackMetaSignupStarted = () =>
   fbq("trackCustom", "OnboardingStarted");
 
-// Facebook / Instagram browser: "InAppBrowserShown" and "InAppBrowserLeft".
-export const trackMetaInAppStep = (step) => {
-  fbq("trackCustom", step);
+// Facebook / Instagram browser, with { os, app }:
+// "InAppBrowserShown" -> "InAppBrowserTapped" -> "InAppBrowserLeft" (Chrome or Safari opened)
+// or "InAppBrowserStuck" (nothing opened, help shown) -> "InAppBrowserLinkCopied".
+export const trackMetaInAppStep = (step, details = {}) => {
+  fbq("trackCustom", step, details);
 };
 
 export const trackMetaSignupComplete = (eventId) =>
