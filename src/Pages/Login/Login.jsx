@@ -9,9 +9,9 @@ import WebsitePreview from "../../components/Onboarding/WebsitePreview";
 import { CheckIcon, ShieldIcon, SparkleIcon } from "../../components/ui/icons";
 
 const highlights = [
-  "Hotel website built from your details",
-  "Commission-free booking engine",
-  "WhatsApp, email and guest messaging",
+  "WhatsApp, Instagram, Facebook and website enquiries together",
+  "1,000 free WhatsApp replies to guests every month",
+  "Your own website and commission-free booking engine",
 ];
 
 const trust = ["No card required", "Set up in 5 minutes", "Every app unlocked"];
@@ -100,11 +100,11 @@ const Login = () => {
             1 month free trial
           </p>
           <h1 className="mt-5 text-4xl font-bold leading-[1.08] tracking-tight text-[#152547] sm:text-5xl">
-            Build your hotel website in 5 minutes.
+            Every guest enquiry in one app.
           </h1>
           <p className="mt-4 text-base text-gray-500">
-            Answer a few questions and watch it come together. Website,
-            booking engine and dashboard included.
+            For hotels, resorts, villas, homestays and apartments. Sign up,
+            fill in your property details and start in 5 minutes.
           </p>
 
           <div className="mt-9 flex min-h-[44px]">
@@ -130,6 +130,11 @@ const Login = () => {
               </GoogleOAuthProvider>
             )}
           </div>
+
+          {/* The showcase side repeats this on large screens. */}
+          <p className="mt-4 text-sm font-medium text-gray-500 lg:hidden">
+            {trust.join("  ·  ")}
+          </p>
 
           {error && (
             <p
