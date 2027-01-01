@@ -32,9 +32,19 @@ describe("Meta sign-up counted once per account", () => {
 
   it("starts fresh after the form is finished", () => {
     trackMetaAccountCreated("owner@hotel.in");
-    forgetMetaSignup();
+    forgetMetaSignup("owner@hotel.in");
 
     expect(metaSignupAlreadySent("owner@hotel.in")).toBe(false);
+  });
+
+  it("keeps each account separately, so switching accounts never counts one twice", () => {
+    trackMetaAccountCreated("first@hotel.in");
+    trackMetaAccountCreated("second@hotel.in");
+    trackMetaAccountCreated("first@hotel.in");
+
+    expect(window.fbq).toHaveBeenCalledTimes(2);
+    expect(buildTracking("first@hotel.in").eventId).toBe(window.fbq.mock.calls[0][3].eventID);
+    expect(buildTracking("second@hotel.in").eventId).toBe(window.fbq.mock.calls[1][3].eventID);
   });
 
   it("does nothing without an account", () => {

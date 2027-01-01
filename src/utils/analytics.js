@@ -63,27 +63,41 @@ const newEventId = () =>
 // only after the property form: far more people make an account than finish the form, and
 // Meta needs those signals to find more sign-ups. The event id is kept so the finished form,
 // which gian also reports from the server, reuses it and Meta merges the two (within 48 hours).
-const SIGNUP_EVENT_KEY = "eazotel-meta-signup";
+const SIGNUP_EVENT_KEY = "eazotel-meta-signups";
+const SIGNUP_KEEP_DAYS = 30;
 
-const readSignupEvent = () => {
+// { [account]: { eventId, at } }, one entry per account made in this browser, so signing into
+// a second account never makes the first one count again.
+const readSignupEvents = () => {
   try {
-    return JSON.parse(localStorage.getItem(SIGNUP_EVENT_KEY)) || null;
+    const all = JSON.parse(localStorage.getItem(SIGNUP_EVENT_KEY)) || {};
+    const cutoff = Date.now() - SIGNUP_KEEP_DAYS * 86400000;
+    return Object.fromEntries(
+      Object.entries(all).filter(([, v]) => v?.eventId && v.at > cutoff),
+    );
   } catch {
-    return null;
+    return {};
   }
 };
 
-export const metaSignupAlreadySent = (account) => {
-  const saved = readSignupEvent();
-  return Boolean(account && saved?.account === account && saved.eventId);
+const writeSignupEvents = (all) => {
+  try {
+    localStorage.setItem(SIGNUP_EVENT_KEY, JSON.stringify(all));
+  } catch {
+    // storage blocked: nothing can be kept
+  }
 };
 
-export const forgetMetaSignup = () => {
-  try {
-    localStorage.removeItem(SIGNUP_EVENT_KEY);
-  } catch {
-    // storage blocked: nothing was saved either
-  }
+const savedSignupEvent = (account) =>
+  (account && readSignupEvents()[account]) || null;
+
+export const metaSignupAlreadySent = (account) =>
+  Boolean(savedSignupEvent(account));
+
+export const forgetMetaSignup = (account) => {
+  const all = readSignupEvents();
+  delete all[account];
+  writeSignupEvents(all);
 };
 
 // Sent to gian with the onboarding form.
@@ -91,9 +105,7 @@ export const buildTracking = (account) => {
   const { at, fbclid, ...utm } = readAdSource();
   const freshClick = fbclid && Date.now() - at < FBCLID_DAYS * 86400000;
   return {
-    eventId: metaSignupAlreadySent(account)
-      ? readSignupEvent().eventId
-      : newEventId(),
+    eventId: savedSignupEvent(account)?.eventId || newEventId(),
     sourceUrl: window.location.origin + window.location.pathname,
     fbp: readCookie("_fbp"),
     // Meta's own cookie, or built from the click id in Meta's documented format
@@ -128,14 +140,11 @@ export const trackMetaSignupComplete = (eventId) =>
 export const trackMetaAccountCreated = (account) => {
   if (!account || metaSignupAlreadySent(account)) return;
   const eventId = newEventId();
-  try {
-    localStorage.setItem(
-      SIGNUP_EVENT_KEY,
-      JSON.stringify({ account, eventId, at: Date.now() }),
-    );
-  } catch {
-    // storage blocked: still count it; the finished form may then be counted once more
-  }
+  // If storage is blocked it still counts; the finished form may then be counted once more.
+  writeSignupEvents({
+    ...readSignupEvents(),
+    [account]: { eventId, at: Date.now() },
+  });
   fbq(
     "track",
     "CompleteRegistration",

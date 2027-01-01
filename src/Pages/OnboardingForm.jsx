@@ -345,7 +345,7 @@ const OnboardingForm = () => {
         // carries that same event id, so Meta merges it; the pixel only notes the finished form.
         if (signupCounted) trackMetaOnboardingFinished();
         else trackMetaSignupComplete(tracking.eventId);
-        forgetMetaSignup();
+        forgetMetaSignup(account);
         navigate("/thank-you", { replace: true });
       } else if (status === 409) {
         Swal.fire({
