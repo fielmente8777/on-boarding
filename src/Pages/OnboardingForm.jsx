@@ -21,9 +21,13 @@ import { createWebsite, submitOnboarding } from "../utils/onboardingApi";
 import { detectCountry, splitPhone } from "../utils/countryMeta";
 import {
   buildTracking,
+  forgetMetaSignup,
+  metaSignupAlreadySent,
   pushEvent,
+  trackMetaOnboardingFinished,
   trackMetaSignupComplete,
 } from "../utils/analytics";
+import { tokenEmail } from "../utils/token";
 import OnboardingShell from "../components/Onboarding/OnboardingShell";
 import WebsitePreview from "../components/Onboarding/WebsitePreview";
 import {
@@ -53,16 +57,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // does not create a second website for the same user.
 const WEBSITE_CREATED_KEY = "onboarding-website-created";
 const PHOTO_KEY = "onboarding-photo";
-
-const tokenEmail = (token) => {
-  try {
-    return JSON.parse(
-      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")),
-    )?.Email;
-  } catch {
-    return null;
-  }
-};
 
 const validate = (propertyDetails) => {
   const errors = {};
@@ -332,7 +326,8 @@ const OnboardingForm = () => {
       }
 
       setSubmitting("Setting up your account…");
-      const tracking = buildTracking();
+      const tracking = buildTracking(account);
+      const signupCounted = metaSignupAlreadySent(account);
       const { status, message } = await submitOnboarding(
         token,
         formData,
@@ -346,7 +341,11 @@ const OnboardingForm = () => {
         // Fires once, only after the account is really created (the Google Ads sign-up conversion).
         // Not tied to /thank-you, which returning customers also see.
         pushEvent("eazotel_signup_complete");
-        trackMetaSignupComplete(tracking.eventId);
+        // Meta already got this sign-up when the account was made (Login). gian's server copy
+        // carries that same event id, so Meta merges it; the pixel only notes the finished form.
+        if (signupCounted) trackMetaOnboardingFinished();
+        else trackMetaSignupComplete(tracking.eventId);
+        forgetMetaSignup();
         navigate("/thank-you", { replace: true });
       } else if (status === 409) {
         Swal.fire({

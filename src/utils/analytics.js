@@ -58,12 +58,42 @@ const newEventId = () =>
   window.crypto?.randomUUID?.() ||
   `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
+// ---- One Meta sign-up per account ----
+// Meta counts the sign-up ("CompleteRegistration") as soon as the account is made, instead of
+// only after the property form: far more people make an account than finish the form, and
+// Meta needs those signals to find more sign-ups. The event id is kept so the finished form,
+// which gian also reports from the server, reuses it and Meta merges the two (within 48 hours).
+const SIGNUP_EVENT_KEY = "eazotel-meta-signup";
+
+const readSignupEvent = () => {
+  try {
+    return JSON.parse(localStorage.getItem(SIGNUP_EVENT_KEY)) || null;
+  } catch {
+    return null;
+  }
+};
+
+export const metaSignupAlreadySent = (account) => {
+  const saved = readSignupEvent();
+  return Boolean(account && saved?.account === account && saved.eventId);
+};
+
+export const forgetMetaSignup = () => {
+  try {
+    localStorage.removeItem(SIGNUP_EVENT_KEY);
+  } catch {
+    // storage blocked: nothing was saved either
+  }
+};
+
 // Sent to gian with the onboarding form.
-export const buildTracking = () => {
+export const buildTracking = (account) => {
   const { at, fbclid, ...utm } = readAdSource();
   const freshClick = fbclid && Date.now() - at < FBCLID_DAYS * 86400000;
   return {
-    eventId: newEventId(),
+    eventId: metaSignupAlreadySent(account)
+      ? readSignupEvent().eventId
+      : newEventId(),
     sourceUrl: window.location.origin + window.location.pathname,
     fbp: readCookie("_fbp"),
     // Meta's own cookie, or built from the click id in Meta's documented format
@@ -93,3 +123,27 @@ export const trackMetaSignupComplete = (eventId) =>
     { content_name: "Eazotel onboarding", status: true },
     { eventID: eventId },
   );
+
+// A new account was made (Google sign-in, or email code). Sent once per account in this browser.
+export const trackMetaAccountCreated = (account) => {
+  if (!account || metaSignupAlreadySent(account)) return;
+  const eventId = newEventId();
+  try {
+    localStorage.setItem(
+      SIGNUP_EVENT_KEY,
+      JSON.stringify({ account, eventId, at: Date.now() }),
+    );
+  } catch {
+    // storage blocked: still count it; the finished form may then be counted once more
+  }
+  fbq(
+    "track",
+    "CompleteRegistration",
+    { content_name: "Eazotel account created", status: true },
+    { eventID: eventId },
+  );
+};
+
+// The property form was finished after the sign-up had already been counted.
+export const trackMetaOnboardingFinished = () =>
+  fbq("trackCustom", "OnboardingFinished");

@@ -2,7 +2,12 @@ import { useState } from "react";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { verify } from "../../utils/verify";
-import { pushEvent, trackMetaSignupStarted } from "../../utils/analytics";
+import {
+  pushEvent,
+  trackMetaAccountCreated,
+  trackMetaSignupStarted,
+} from "../../utils/analytics";
+import { tokenEmail } from "../../utils/token";
 import { isInAppBrowser } from "../../utils/inAppBrowser";
 import OpenInBrowser from "../../components/Onboarding/OpenInBrowser";
 import WebsitePreview from "../../components/Onboarding/WebsitePreview";
@@ -54,6 +59,7 @@ const Login = () => {
       if (result?.onboarding !== true) {
         pushEvent("eazotel_signup_started", { method: "google" });
         trackMetaSignupStarted();
+        trackMetaAccountCreated(tokenEmail(result?.token || ""));
       }
       // Website created but subscription step not finished yet -> back to form.
       const pending = localStorage.getItem("onboarding-website-created");
