@@ -2,7 +2,14 @@ import { useState } from "react";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { useNavigate } from "react-router-dom";
 import { verify } from "../../utils/verify";
-import { pushEvent, trackMetaSignupStarted } from "../../utils/analytics";
+import { emailSignupOn } from "../../constants/constant";
+import EmailCodeSignup from "../../components/Onboarding/EmailCodeSignup";
+import {
+  pushEvent,
+  trackMetaAccountCreated,
+  trackMetaSignupStarted,
+} from "../../utils/analytics";
+import { tokenEmail } from "../../utils/token";
 import { isInAppBrowser } from "../../utils/inAppBrowser";
 import OpenInBrowser from "../../components/Onboarding/OpenInBrowser";
 import WebsitePreview from "../../components/Onboarding/WebsitePreview";
@@ -36,6 +43,29 @@ const Login = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const inApp = isInAppBrowser();
+  // Email sign-up (switch in constants): first choice in the Facebook / Instagram browser,
+  // a link under the Google button everywhere else.
+  const emailReady = emailSignupOn();
+  const [showEmail, setShowEmail] = useState(false);
+
+  // Shared by Google sign-in and the email code: both answer with the same fields.
+  const finishLogin = (result, method) => {
+    localStorage.setItem("token", result?.token || "");
+    // Only people who have not finished onboarding: returning customers are not sign-ups.
+    if (result?.onboarding !== true) {
+      pushEvent("eazotel_signup_started", { method });
+      trackMetaSignupStarted();
+      trackMetaAccountCreated(tokenEmail(result?.token || ""));
+    }
+    // Website created but subscription step not finished yet -> back to form.
+    const pending = localStorage.getItem("onboarding-website-created");
+    navigate(
+      result?.onboarding === true && !pending
+        ? "/thank-you"
+        : "/onboarding/form",
+    );
+  };
 
   const handleSuccess = async (response) => {
     setError(null);
@@ -49,19 +79,7 @@ const Login = () => {
         return;
       }
 
-      localStorage.setItem("token", result?.token || "");
-      // Only people who have not finished onboarding: returning customers are not sign-ups.
-      if (result?.onboarding !== true) {
-        pushEvent("eazotel_signup_started", { method: "google" });
-        trackMetaSignupStarted();
-      }
-      // Website created but subscription step not finished yet -> back to form.
-      const pending = localStorage.getItem("onboarding-website-created");
-      navigate(
-        result?.onboarding === true && !pending
-          ? "/thank-you"
-          : "/onboarding/form",
-      );
+      finishLogin(result, "google");
     } catch (err) {
       console.error("Authentication error:", err);
       setError("Failed to authenticate. Please try again.");
@@ -113,21 +131,45 @@ const Login = () => {
                 <span className="size-5 animate-spin rounded-full border-2 border-[#152547]/20 border-t-[#152547]" />
                 Signing you in…
               </div>
-            ) : isInAppBrowser() ? (
+            ) : inApp && emailReady ? (
+              <div className="w-full max-w-[360px]">
+                <EmailCodeSignup onVerified={(r) => finishLogin(r, "email")} />
+                <p className="my-4 text-center text-xs uppercase tracking-wide text-gray-400">
+                  or
+                </p>
+                <OpenInBrowser secondary />
+              </div>
+            ) : inApp ? (
               <OpenInBrowser />
             ) : (
-              <GoogleOAuthProvider clientId={process.env.REACT_APP_CLIENT_ID}>
-                <GoogleLogin
-                  onSuccess={handleSuccess}
-                  onError={handleFailure}
-                  size="large"
-                  shape="pill"
-                  theme="filled_blue"
-                  text="signup_with"
-                  width={String(Math.min(360, window.innerWidth - 48))}
-                  useOneTap
-                />
-              </GoogleOAuthProvider>
+              <div className="w-full max-w-[360px]">
+                <GoogleOAuthProvider clientId={process.env.REACT_APP_CLIENT_ID}>
+                  <GoogleLogin
+                    onSuccess={handleSuccess}
+                    onError={handleFailure}
+                    size="large"
+                    shape="pill"
+                    theme="filled_blue"
+                    text="signup_with"
+                    width={String(Math.min(360, window.innerWidth - 48))}
+                    useOneTap
+                  />
+                </GoogleOAuthProvider>
+                {emailReady &&
+                  (showEmail ? (
+                    <div className="mt-5">
+                      <EmailCodeSignup onVerified={(r) => finishLogin(r, "email")} />
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowEmail(true)}
+                      className="mt-4 text-sm font-medium text-[#152547] underline underline-offset-2"
+                    >
+                      No Google account? Sign up with email
+                    </button>
+                  ))}
+              </div>
             )}
           </div>
 

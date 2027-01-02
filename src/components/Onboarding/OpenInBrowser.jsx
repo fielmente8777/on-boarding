@@ -32,7 +32,8 @@ const copyText = async (text) => {
 };
 
 // Shown instead of the Google button inside the Facebook / Instagram browser.
-const OpenInBrowser = () => {
+// `secondary`: email sign-up is offered above it, so this is the quieter second choice.
+const OpenInBrowser = ({ secondary = false }) => {
   const [stuck, setStuck] = useState(false);
   const [copied, setCopied] = useState(false);
   const timer = useRef(null);
@@ -94,9 +95,14 @@ const OpenInBrowser = () => {
       <a
         href={urls[0]}
         onClick={onTap}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fc5f07] py-3.5 text-base font-semibold text-[#152547] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fc5f07]/30"
+        className={
+          secondary
+            ? "flex w-full items-center justify-center gap-2 rounded-full border-2 border-[#152547] bg-white py-3 text-base font-semibold text-[#152547] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#152547]/20"
+            : "flex w-full items-center justify-center gap-2 rounded-full bg-[#fc5f07] py-3.5 text-base font-semibold text-[#152547] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fc5f07]/30"
+        }
       >
-        Continue in {browser} <ArrowRightIcon />
+        {secondary ? `Use Google in ${browser}` : `Continue in ${browser}`}{" "}
+        <ArrowRightIcon />
       </a>
 
       {stuck ? (
@@ -145,7 +151,7 @@ const OpenInBrowser = () => {
             )}
           </button>
         </div>
-      ) : (
+      ) : secondary ? null : (
         <p className="mt-3 text-sm text-gray-600">
           Google sign-in needs {browser}.
         </p>

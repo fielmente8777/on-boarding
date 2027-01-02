@@ -1,9 +1,9 @@
 import axios from "axios";
+import { BASE_URL } from "../constants/constant";
 
 export const verify = (token) => {
   return axios.post(
-    // "http://127.0.0.1:5000/user/googleauth",
-    "https://nexon.eazotel.com/user/googleauth",
+    `${BASE_URL}/user/googleauth`,
     {},
     { headers: { Authorization: `Bearer ${token}` } },
   );
